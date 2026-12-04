@@ -16,6 +16,7 @@ html,body{margin:0;min-height:100%;background:#EEF2F7;color:var(--navy);font-fam
 .h{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
 header{display:flex;align-items:center;gap:1.6em;padding:1.3em 3em;background:#fff;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
 header svg.logo{width:3.4em;height:3.4em;flex:none}
+header img.crest{height:3.7em;width:auto;flex:none}
 header .sep{width:1px;height:2.4em;background:var(--line)}
 header h1{margin:0;font-size:2em;font-weight:800;text-transform:uppercase;line-height:1}
 header h1 small{display:block;font:600 .42em Inter,sans-serif;letter-spacing:.24em;color:var(--hp);margin-bottom:.5em}
@@ -52,7 +53,7 @@ footer{display:flex;justify-content:space-between;gap:2em;padding:.4em 3em 1.6em
 </head>
 <body>
 <header>
-  <span id="logo"></span><span class="sep"></span>
+  <span id="logo"></span><span class="sep"></span><img class="crest" src="../assets/crest.png" alt="" onerror="this.remove()">
   <h1 class="h"><small>HP Matchday · Penalty challenge</small>Leaderboard</h1>
   <svg class="stripes" viewBox="0 0 150 88" preserveAspectRatio="none"><path d="M32 0h30L30 88H0zM102 0h30l-32 88H70z" fill="#024AD8"/></svg>
   <span class="live" id="live"><i></i><span id="livet">Live</span></span>
@@ -65,7 +66,7 @@ footer{display:flex;justify-content:space-between;gap:2em;padding:.4em 3em 1.6em
   </div>
 </main>
 <footer><span id="counts"></span><span>From pitch to tech · Powered by HP</span></footer>
-<script src="../assets/art.js?v=1"></script>
+<script src="../assets/art.js?v=2"></script>
 <script>
 (function () {
   'use strict';

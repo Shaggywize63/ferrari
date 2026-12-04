@@ -22,7 +22,7 @@
   function hud(me, labels, offset) {
     var av = me.av || {};
     return '<div class="hud" style="left:44px;top:' + offset + 'px;display:flex;align-items:center;gap:14px">' +
-      '<div class="glass" style="display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px">' + A.hph(40) +
+      '<div class="glass" style="display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px">' + A.hph(40) + ((window.MD_CONFIG || {}).crest ? '<img src="' + A.esc(window.MD_CONFIG.crest) + '" alt="" style="height:42px;width:auto;flex:none">' : '') +
       '<div><div style="font-size:11px;letter-spacing:.22em;opacity:.7">STATION 03</div><div class="h" style="font-size:19px;font-weight:700;letter-spacing:.04em">PENALTY CHALLENGE</div></div></div></div>' +
       '<div class="hud glass" style="left:50%;top:' + offset + 'px;transform:translateX(-50%);display:flex;align-items:center">' +
       '<div style="padding:10px 34px;text-align:center;min-width:150px"><div class="lbl">' + labels[0] + '</div><div class="h num" id="g-made" style="color:#E3C355">0</div></div>' +
