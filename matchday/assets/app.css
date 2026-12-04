@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* header and footer */
 .top{height:88px;flex:none;display:flex;align-items:center;gap:26px;padding:0 56px;border-bottom:1px solid var(--line);position:relative;overflow:hidden;background:#fff}
-.crestimg{height:48px;width:auto;flex:none}
+.crestimg{height:60px;width:auto;flex:none}
 .sep{width:1px;height:34px;background:var(--line)}
 .wordmark{font:700 15px "Inter Tight",sans-serif;letter-spacing:.24em;text-transform:uppercase}
 .title{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 0 120px}
@@ -75,6 +75,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .opt:hover{border-color:var(--navy)}
 .opt.on{background:var(--navy);border-color:var(--navy);color:#fff}.opt.on small{color:#C9D3E1}
 .opt.sm{height:76px}
+.opt.qo{flex-direction:row;align-items:center;gap:20px;height:88px;padding:0 26px;border-radius:8px}
+.opt.qo b{font-size:24px;line-height:1.15}
 
 .card{background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(13,27,62,.06)}
 .icon{width:72px;height:72px;border-radius:14px;background:var(--hp-soft);display:grid;place-items:center;flex:none}

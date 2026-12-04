@@ -1,8 +1,8 @@
 /* HP Matchday · settings that can change without touching the app code. */
 window.MD_CONFIG = {
-  // Official club crest. Leave empty until an approved file is supplied, then set e.g. 'assets/crest.png'.
+  // Official club crest, as supplied by the client. Set to '' to hide it.
   // It is shown in the header and on the card only; never on the jersey.
-  crest: '',
+  crest: 'assets/crest.png',
 
   // Game length in seconds, and how many games one player may play (their best score counts).
   gameSeconds: 60,
@@ -44,7 +44,7 @@ window.MD_CONFIG = {
       feat: [['NVIDIA GEFORCE RTX 5050', 'Powerful graphics for immersive gaming.'],
              ['82.23% SCREEN-TO-BODY RATIO', 'More screen. More game.'],
              ['FULL-SIZE 1-ZONE RGB BACKLIT KEYBOARD', 'Smooth keystrokes with a cool gaming look.']],
-      nextHead: 'Collect your HP Matchday card!', nextCta: 'Head to Station 04'
+      nextHead: 'Collect your exclusive HP Player Card!', nextCta: 'Head to Station 04'
     }
   }
 };

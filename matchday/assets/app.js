@@ -26,14 +26,27 @@
   };
   var ROLE_KEYS = ['striker', 'playmaker', 'defender', 'goalkeeper'];
   var QUIZ = [
-    { q: 'What’s your biggest strength on the pitch?', opts: [['Finishing', 'Clinical in front of goal'], ['Vision', 'Sees the pass first'], ['Tackling', 'Wins the ball back'], ['Reflexes', 'Reacts in a split second']] },
-    { q: 'Last minute, one chance. What do you do?', opts: [['Go for goal', 'Back yourself'], ['Find a teammate', 'Pick the smart pass'], ['Stay calm', 'Wait for the right moment'], ['Take charge', 'Organise everyone around you']] }
+    // Each answer leans towards one position; the position with the most answers wins (a tie goes to the later question).
+    { q: 'A winning team is built on…', opts: [['Trust &amp; Unity', 'rings', 'defender'], ['Strong Communication', 'talk', 'playmaker']] },
+    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'lift', 'goalkeeper'], ['Guide Them for the Next Play', 'target', 'playmaker']] },
+    { q: 'What defines a true football champion?', opts: [['Skill &amp; Dedication', 'ball', 'striker'], ['Fair Play &amp; Respect', 'medal', 'defender']] },
+    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'flame', 'striker'], ['Lead by Action and Stay Calm', 'star', 'goalkeeper']] }
   ];
+  var QICON = {
+    rings: '<circle cx="18" cy="24" r="11"/><circle cx="30" cy="24" r="11" stroke="#E3A52A"/>',
+    talk: '<path d="M8 10h32a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H24l-9 8v-8H8a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z"/><g fill="#E3A52A" stroke="none"><circle cx="16" cy="21.5" r="2.6"/><circle cx="24" cy="21.5" r="2.6"/><circle cx="32" cy="21.5" r="2.6"/></g>',
+    lift: '<circle cx="24" cy="14" r="6"/><path d="M10 12l7 12v18M38 12l-7 12v18M17 30h14"/><path d="M19 4l5-3 5 3" stroke="#E3A52A"/>',
+    target: '<circle cx="22" cy="26" r="17"/><circle cx="22" cy="26" r="10"/><circle cx="22" cy="26" r="3" fill="currentColor"/><path d="M22 26L40 8M34 6l1 7 7 1" stroke="#E3A52A"/>',
+    ball: '<circle cx="28" cy="24" r="16"/><path d="M28 16l7.6 5.5-2.9 9h-9.4l-2.9-9z" fill="currentColor"/><path d="M28 16V8M35.6 21.5l7-2.5M32.7 30.5l4.5 6.5M23.3 30.5l-4.5 6.5M20.4 21.5l-7-2.5"/><path d="M2 18h7M0 25h6M3 32h6" stroke="#E3A52A"/>',
+    medal: '<path d="M14 3l7 15M34 3l-7 15M19 3h10" stroke="#E3A52A"/><circle cx="24" cy="30" r="13"/><path d="M24 22.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z" fill="#E3A52A" stroke="none"/>',
+    flame: '<path d="M25 3c1 9 11 12 11 24a12 12 0 0 1-24 0c0-5 2-8 5-11 0 5 2 7 4 7 0-8 1-14 4-20z"/><path d="M24 44a6 6 0 0 1-6-6c0-4 4-5 6-10 2 5 6 6 6 10a6 6 0 0 1-6 6z" fill="#E3A52A" stroke="none"/>',
+    star: '<path d="M24 5l5.6 11.6 12.8 1.7-9.3 8.9 2.3 12.7L24 33.8l-11.4 6.1 2.3-12.7-9.3-8.9 12.8-1.7z" fill="#E3A52A" stroke="#E3A52A"/><path d="M40 6l3-3M44 14h4M6 40l-3 3" stroke="#E3A52A"/>'
+  };
   var SKINS = ['#F3D2B8', '#E6B894', '#C98C64', '#A9714B', '#7F4F32', '#56341F'];
   var HAIRS = ['#17110D', '#3A2413', '#6B4423', '#B8863B', '#D9C08A', '#8E9299'];
   var STYLES = [['short', 'Short'], ['long', 'Long'], ['shaved', 'Shaved']];
   var NUM_PICKS = [1, 4, 7, 9, 10, 11, 23];
-  var STATION_NAMES = { 1: 'Registration &amp; avatar', 2: 'Design your jersey', 3: 'Penalty challenge', 4: 'Your card' };
+  var STATION_NAMES = { 1: 'Registration &amp; avatar', 2: 'Design your jersey', 3: 'Penalty challenge', 4: 'Your HP Player Card' };
 
   var ICONS = {
     cam: '<svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="#0D1B3E" stroke-width="2.6" stroke-linejoin="round"><rect x="5" y="14" width="38" height="26" rx="5"/><path d="M16 14l3.5-5h9l3.5 5"/><circle cx="24" cy="27" r="7.5"/></svg>',
@@ -97,13 +110,13 @@
         map: (Array.isArray(g.map) ? g.map : []).slice(0, 40).map(function (m) { return [Math.max(-.2, Math.min(1.2, +m[0] || 0)), Math.max(-.2, Math.min(1.2, +m[1] || 0)), m[2] ? 1 : 0]; })
       };
     });
-    rec.quiz = Array.isArray(rec.quiz) ? rec.quiz.slice(0, 2).map(function (v) { return Math.max(0, Math.min(3, Math.round(+v) || 0)); }) : [];
+    rec.quiz = Array.isArray(rec.quiz) ? rec.quiz.slice(0, 4).map(function (v) { return v === 0 || v === 1 ? v : null; }) : [];
     rec.tries = Math.max(0, Math.round(+rec.tries) || 0); rec.done = rec.done && typeof rec.done === 'object' ? rec.done : {};
     return rec;
   }
   function makeStats(rec) {
     var R = ROLES[rec.role], h = hash(me.code + '|' + rec.role), v = [88 + h % 7, 82 + (h >>> 3) % 8, 76 + (h >>> 6) % 9];
-    v[(rec.quiz && rec.quiz[1] || 0) % 3] += 3;
+    v[((rec.quiz[0] || 0) + 2 * (rec.quiz[1] || 0)) % 3] += 3;
     return R.stats.map(function (n, i) { return [n, v[i]]; });
   }
   function rating(rec) {
@@ -214,10 +227,10 @@
     <span class="kick" style="color:var(--muted);font-weight:500">Every touch counts</span>
     <h2 class="big h" style="font-size:112px">HP<br>Matchday</h2>
     <div style="display:flex;align-items:center;gap:22px"><span style="width:60px;height:3px;background:var(--gold)"></span><span class="h" style="font-size:26px;font-weight:700;letter-spacing:.2em">FROM PITCH TO TECH</span></div>
-    <p class="lead" style="max-width:30ch">Create your player. Design your jersey. Step up to the spot. Earn your HP Matchday card.</p>
+    <p class="lead" style="max-width:31ch">Sign up as a player. Design your jersey. Take the penalty shot. Earn your exclusive HP Player Card.</p>
     <div><button class="cta" data-act="go:register">Sign up <span>→</span></button></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:6px">
-      <div class="stp"><b>01</b>Register &amp; avatar</div><div class="stp"><b>02</b>Design your jersey</div><div class="stp"><b>03</b>Penalty challenge</div><div class="stp"><b>04</b>Your trump card</div>
+      <div class="stp"><b>01</b>Signup as Player</div><div class="stp"><b>02</b>Design your jersey</div><div class="stp"><b>03</b>Penalty challenge</div><div class="stp"><b>04</b>HP Player Card</div>
     </div>
   </div>
   <div style="position:relative;overflow:hidden">${heroScene()}
@@ -276,12 +289,12 @@
 <div class="body" style="grid-template-columns:7fr 5fr">
   <form class="pad" id="rf" autocomplete="off" novalidate style="display:flex;flex-direction:column;justify-content:center;gap:26px">
     <span class="kick">Station 01</span>
-    <h2 class="mid h">Sign the<br>contract</h2>
+    <h2 class="mid h" style="font-size:76px">Player<br>sign up</h2>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px 34px;max-width:820px">
       <div class="field" id="f-name" style="grid-column:1/-1"><label>Full name</label><input id="name" maxlength="60" placeholder="Your name" autocapitalize="words" spellcheck="false"></div>
       <div class="field" id="f-phone"><label>Contact no.</label><input id="phone" inputmode="numeric" maxlength="14" placeholder="10-digit number"></div>
-      <div class="field" id="f-email"><label>Email <em>(optional)</em></label><input id="email" type="email" maxlength="120" placeholder="name@email.com" autocapitalize="none" spellcheck="false"></div>
-      <div class="field" id="f-gender" style="grid-column:1/-1"><label>Gender</label><div class="seg" id="gender"><button type="button" data-g="male">Male</button><button type="button" data-g="female">Female</button><button type="button" data-g="other">Prefer not to say</button></div></div>
+      <div class="field" id="f-email"><label>Email</label><input id="email" type="email" maxlength="120" placeholder="name@email.com" autocapitalize="none" spellcheck="false"></div>
+      <div class="field" id="f-gender" style="grid-column:1/-1"><label>Gender</label><div class="seg" id="gender"><button type="button" data-g="male">Male</button><button type="button" data-g="female">Female</button></div></div>
     </div>
     <div style="display:flex;align-items:center;gap:24px"><button class="cta" id="rbtn" type="submit">Create my player <span>→</span></button>
       <span class="note" style="max-width:36ch">Your details and photo are used only for this HP Matchday experience.</span></div>
@@ -305,6 +318,7 @@
       [].forEach.call($('gender').children, function (c) { c.classList.toggle('on', c === b); }); bad('gender', '');
     });
     $('phone').addEventListener('input', function () { this.value = this.value.replace(/[^\d+ ]/g, ''); });
+    ['name', 'phone', 'email'].forEach(function (f) { $(f).addEventListener('input', function () { if ($('f-' + f).classList.contains('bad')) bad(f, ''); }); });
     function bad(f, msg) {
       var el = $('f-' + f), old = el.querySelector('.err'); if (old) old.remove();
       el.classList.toggle('bad', !!msg);
@@ -430,41 +444,55 @@
   };
 
   // ------------------------------------------------------------------ 03 · questionnaire
-  SCREENS.quiz = function (step) {
-    step = step || 0;
-    var Qn = QUIZ[step], rec = me.rec, sel = (rec.quiz || [])[step];
+  function roleFromQuiz(a) {
+    var tally = {}, i, best = 0, role = 'playmaker';
+    for (i = 0; i < QUIZ.length; i++) { var r = QUIZ[i].opts[a[i]][2]; tally[r] = (tally[r] || 0) + 1; }
+    for (i = 0; i < QUIZ.length; i++) { var k = QUIZ[i].opts[a[i]][2]; if (tally[k] >= best) { best = tally[k]; role = k; } }
+    return role;
+  }
+  SCREENS.quiz = function () {
+    var rec = me.rec, a = rec.quiz || [];
     return scr(top('Station 01', 'Find your position', 1) + `
-<div class="body" style="grid-template-columns:5fr 7fr">
-  <div class="panel" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:40px">
-    <div class="avframe" style="width:380px;height:420px">${A.bust('white', 360, rec.av)}</div>
-    <div style="display:flex;justify-content:space-between;width:380px;align-items:baseline;gap:14px"><span class="h" style="font-size:24px;font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(rec.name)}</span><span style="color:var(--muted);letter-spacing:.1em;white-space:nowrap">Login ID · ${esc(me.login)}</span></div>
+<div class="body" style="grid-template-columns:5fr 8fr">
+  <div class="panel" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:30px 40px">
+    <div class="avframe" style="width:340px;height:374px">${A.bust('white', 322, rec.av)}</div>
+    <div style="display:flex;justify-content:space-between;width:340px;align-items:baseline;gap:14px"><span class="h" style="font-size:22px;font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(rec.name)}</span><span style="color:var(--muted);letter-spacing:.08em;white-space:nowrap;font-size:16px">Login ID · ${esc(me.login)}</span></div>
+    <button class="cta" id="qgo" style="width:340px;min-width:0;height:70px" disabled>Reveal my position <span>→</span></button>
+    <span class="note" id="qleft" style="font-size:14px;min-height:20px"></span>
   </div>
-  <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:26px">
-    <span class="kick">Question ${step + 1} of ${QUIZ.length}</span>
-    <h3 class="h" style="margin:0;font-size:48px;font-weight:700;line-height:1.05;max-width:16ch">${Qn.q}</h3>
-    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px" id="opts">
-      ${Qn.opts.map(function (o, i) { return '<button class="opt' + (sel === i ? ' on' : '') + '" data-i="' + i + '" style="height:124px"><b>' + o[0] + '</b><small>' + o[1] + '</small></button>'; }).join('')}
-    </div>
-    <div style="display:flex;gap:8px">${QUIZ.map(function (_, i) { return '<span style="width:54px;height:4px;background:' + (i <= step ? 'var(--hp)' : '#E3E8EF') + '"></span>'; }).join('')}</div>
+  <div id="qs" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 56px 20px 44px">
+    ${QUIZ.map(function (Qn, i) {
+      return '<div class="qb" data-q="' + i + '"><span class="kick" style="font-size:13px">Question ' + (i + 1) + ' of ' + QUIZ.length + '</span>' +
+        '<h3 class="h" style="margin:6px 0 10px;font-size:29px;font-weight:700;line-height:1.1;white-space:nowrap">' + Qn.q + '</h3>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">' + Qn.opts.map(function (o, j) {
+          return '<button class="opt qo' + (a[i] === j ? ' on' : '') + '" data-i="' + j + '"><svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;overflow:visible">' + QICON[o[1]] + '</svg><b>' + o[0] + '</b></button>';
+        }).join('') + '</div></div>';
+    }).join('')}
   </div>
-</div>` + '<div class="foot"><button data-act="' + (step ? 'quiz:' + (step - 1) : 'go:avatar') + '">← Back</button><span>Station 01 · Registration &amp; avatar</span><span class="who">' + esc(rec.name) + '</span></div>');
+</div>` + foot('avatar', 'Station 01 · Registration &amp; avatar'));
   };
-  ACT.quiz = function (a) { go('quiz', +a); };
-  INIT.quiz = function (step) {
-    step = step || 0; var locked = false;
-    $('opts').addEventListener('click', function (e) {
-      var b = e.target.closest('[data-i]'); if (!b || locked) return; locked = true;
-      [].forEach.call($('opts').children, function (c) { c.classList.toggle('on', c === b); });
-      me.rec.quiz = me.rec.quiz || []; me.rec.quiz[step] = +b.dataset.i;
-      setTimeout(function () {
-        if (cur !== 'quiz') return;
-        if (step + 1 < QUIZ.length) return go('quiz', step + 1);
-        var rec = me.rec, old = rec.role;
-        rec.role = ROLE_KEYS[rec.quiz[0]]; rec.stats = makeStats(rec);
-        if (old !== rec.role || !rec.numSet) rec.num = ROLES[rec.role].num;
-        go('role');
-      }, 280);
+  INIT.quiz = function () {
+    var rec = me.rec;
+    rec.quiz = rec.quiz || [];
+    function paint() {
+      var left = QUIZ.filter(function (_, i) { return rec.quiz[i] !== 0 && rec.quiz[i] !== 1; }).length;
+      $('qgo').disabled = left > 0;
+      $('qleft').textContent = left ? (left === QUIZ.length ? 'Answer all ' + QUIZ.length + ' questions to continue' : left + (left === 1 ? ' question' : ' questions') + ' to go') : '';
+    }
+    $('qs').addEventListener('click', function (e) {
+      var b = e.target.closest('.qo'); if (!b) return;
+      var q = +b.closest('.qb').dataset.q;
+      rec.quiz[q] = +b.dataset.i;
+      [].forEach.call(b.parentNode.children, function (c) { c.classList.toggle('on', c === b); });
+      paint();
     });
+    $('qgo').addEventListener('click', function () {
+      var old = rec.role;
+      rec.role = roleFromQuiz(rec.quiz); rec.stats = makeStats(rec);
+      if (old !== rec.role || !rec.numSet) rec.num = ROLES[rec.role].num;
+      go('role');
+    });
+    paint();
   };
 
   // ------------------------------------------------------------------ 04 · role reveal
@@ -762,7 +790,7 @@
       x.fillRect(51, 124, 34, 1);
       var y = 136;
       if (im[1]) { x.drawImage(im[1], 50, y, 36, 36); y += 46; }
-      if (im[3]) { var ch = 36, cw = Math.min(44, im[3].width / im[3].height * ch); x.drawImage(im[3], 68 - cw / 2, y, cw, ch); y += 46; }
+      if (im[3]) { var ch = 48, cw = Math.min(48, im[3].width / im[3].height * ch); x.drawImage(im[3], 68 - cw / 2, y, cw, ch); y += 58; }
       if (im[2]) {
         x.save(); x.beginPath(); x.arc(68, y + 26, 26, 0, 7); x.clip(); x.drawImage(im[2], 42, y, 52, 52); x.restore();
         x.strokeStyle = '#C9A227'; x.lineWidth = 2; x.beginPath(); x.arc(68, y + 26, 26, 0, 7); x.stroke();
@@ -782,37 +810,18 @@
       return c;
     });
   }
-  var NOTES = [['Respect every player.', 'Teammates, opponents, officials and fans: everyone makes the game.'], ['Win the right way.', 'No shortcuts. Effort and fair play over the result.'],
-    ['Look out for each other.', 'Speak up against discrimination, on and off the pitch.'], ['Your data, your choice.', 'Your photo and details are used only for this experience.']];
   function drawBack(rec) {
-    return svgImg(A.hph(88)).then(function (logo) {
+    return svgImg(A.hph(440)).then(function (logo) {
       var c = document.createElement('canvas'); c.width = 840; c.height = 1300;
       var x = c.getContext('2d'); x.scale(2, 2);
       rr(x, 0, 0, 420, 650, 26); x.clip();
-      var g = x.createLinearGradient(160, 0, 260, 650); g.addColorStop(0, '#0D1B3E'); g.addColorStop(1, '#142A5E');
-      x.fillStyle = g; x.fillRect(0, 0, 420, 650);
-      if (logo) x.drawImage(logo, 30, 34, 44, 44);
-      x.textAlign = 'right'; x.fillStyle = '#E3C355'; x.font = '500 12px Inter, sans-serif'; sp(x, 2.9); x.fillText('PLAYER CODE', 390, 61);
-      x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '800 30px "Inter Tight", Inter, sans-serif'; sp(x, -.9);
-      x.fillText('PLAY FAIR.', 30, 124); x.fillText('PLAY TOGETHER.', 30, 156);
-      var lg = x.createLinearGradient(30, 0, 390, 0); lg.addColorStop(0, '#C9A227'); lg.addColorStop(1, 'rgba(201,162,39,0)'); x.fillStyle = lg; x.fillRect(30, 174, 360, 2);
-      sp(x, 0);
-      var y = 208;
-      NOTES.forEach(function (n) {
-        var words = n[0].split(' ').map(function (w) { return [w, 1]; }).concat(n[1].split(' ').map(function (w) { return [w, 0]; })), cx = 30;
-        words.forEach(function (w) {
-          x.font = (w[1] ? '700' : '400') + ' 15px Inter, sans-serif';
-          var ww = x.measureText(w[0] + ' ').width;
-          if (cx + ww - 4 > 390) { cx = 30; y += 21.75; }
-          x.fillStyle = w[1] ? '#fff' : '#D7DFEA'; x.fillText(w[0], cx, y); cx += ww;
-        });
-        y += 21.75 + 14;
-      });
-      x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.07)'; x.font = '800 190px "Inter Tight", Inter, sans-serif'; sp(x, -6); x.fillText(String(rec.num), 392, 580);
-      x.textAlign = 'left';
-      x.fillStyle = '#9FB0C8'; x.font = '500 12px Inter, sans-serif'; sp(x, 2.2);
-      x.fillText('HP MATCHDAY', 30, 602); x.fillText('EXPERIENCE ZONE', 30, 618);
-      x.textAlign = 'right'; x.fillStyle = '#E3C355'; x.fillText(String(me.login || rec.id || ''), 390, 618);
+      x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 420, 650);
+      // HP stripes (70°), top right and bottom left
+      x.fillStyle = '#024AD8';
+      function stripe(x0, y0, w, h) { var dx = h * Math.tan(20 * Math.PI / 180); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + w, y0); x.lineTo(x0 + w - dx, y0 + h); x.lineTo(x0 - dx, y0 + h); x.closePath(); x.fill(); }
+      stripe(292, 0, 40, 190); stripe(360, 0, 40, 190);
+      stripe(89, 460, 40, 190); stripe(157, 460, 40, 190);
+      if (logo) x.drawImage(logo, 100, 215, 220, 220);
       x.strokeStyle = '#C9A227'; x.lineWidth = 4; rr(x, 0, 0, 420, 650, 26); x.stroke();
       return c;
     });
@@ -820,11 +829,11 @@
 
   SCREENS.card = function () {
     var rec = me.rec;
-    return scr(top('Station 04', 'Your HP Matchday card', 4) + `
+    return scr(top('Station 04', 'Your HP Player Card', 4) + `
 <div class="body" style="grid-template-columns:4fr 8fr">
   <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:18px;padding:40px 56px 40px 80px">
     <span class="kick">Station 04 · Your card</span>
-    <h2 class="mid h" style="font-size:50px">Your HP Matchday card</h2>
+    <h2 class="mid h" style="font-size:58px">Your HP<br>Player Card</h2>
     <p class="lead" style="font-size:19px">Print it or download it, and take your matchday home.</p>
     <div style="border-top:1px solid var(--line);padding-top:14px"><div class="kick" style="font-size:12px;color:var(--muted)">Overall rating</div><div class="h" style="font-size:84px;font-weight:800;line-height:.9">${rating(rec)}<small style="font-size:24px;color:var(--muted)"> / 99</small></div></div>
     <button class="cta ghost" id="cdl" style="height:64px" disabled>Download my card</button><button class="cta ghost" id="cpr" style="height:64px" disabled>Print my card</button><button class="cta" id="cfin" style="height:70px">Finish <span>→</span></button>
@@ -846,7 +855,7 @@
       var out = document.createElement('canvas'); out.width = 1840; out.height = 1420;
       var x = out.getContext('2d'); x.fillStyle = '#EEF2F7'; x.fillRect(0, 0, 1840, 1420); x.drawImage(cv[0], 60, 60); x.drawImage(cv[1], 940, 60);
       out.toBlob(function (b) {
-        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'HP-Matchday-card-' + me.login + '.png';
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'HP-Player-Card-' + me.login + '.png';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         toast('Card downloaded');
       }, 'image/png');
