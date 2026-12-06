@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .title small{font-size:12px;letter-spacing:.24em;color:var(--hp);text-transform:uppercase}
 .title span{font-size:19px;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .stripes{position:absolute;right:430px;top:0;height:88px;width:150px}
+.top.snd .stripes{right:556px}
 .steps{display:flex;gap:22px;margin-left:auto;font-size:12px;letter-spacing:.14em;color:#9AA6B6}
 .steps i{font-style:normal;display:flex;flex-direction:column;gap:9px;align-items:center}
 .steps i::before{content:"";width:44px;height:3px;background:#E3E8EF}

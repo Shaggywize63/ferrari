@@ -51,6 +51,7 @@
   var ICONS = {
     cam: '<svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="#0D1B3E" stroke-width="2.6" stroke-linejoin="round"><rect x="5" y="14" width="38" height="26" rx="5"/><path d="M16 14l3.5-5h9l3.5 5"/><circle cx="24" cy="27" r="7.5"/></svg>',
     screen: '<svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="#0D1B3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="40" height="26" rx="3"/><path d="M24 35v6M16 41h16"/></svg>',
+    keys: '<svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="#0D1B3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="13" width="40" height="22" rx="3"/><path d="M10 19h2M16 19h2M22 19h2M28 19h2M34 19h4M10 24h2M16 24h2M22 24h2M28 24h2M34 24h4M14 29h20"/></svg>',
     bolt: '<svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="#0D1B3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M27 4L11 27h11l-3 17 17-24H25z"/></svg>',
     glove: '<svg width="36" height="36" viewBox="0 0 48 48" fill="none" stroke="#E3C355" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14 26V11a3 3 0 0 1 6 0v10V8a3 3 0 0 1 6 0v13V10a3 3 0 0 1 6 0v13l3-4a3 3 0 0 1 5 3l-6 12a10 10 0 0 1-9 6h-3a8 8 0 0 1-8-8z"/></svg>'
   };
@@ -152,25 +153,41 @@
   }
   setInterval(function () { Object.keys(pending).forEach(push); }, 9000);
 
-  // ------------------------------------------------------------------ sound (silent until files are supplied)
-  var snd = { on: false, music: null };
+  // ------------------------------------------------------------------ sound
+  // Browsers only allow sound after the first touch or key press, so everything starts from there.
+  var snd = { on: false, tracks: {}, shots: {}, cur: null, played: {} }, VOL = C.volume || {};
   try { snd.muted = localStorage.getItem('md.muted') === '1'; } catch (e) { }
   var hasSound = C.sounds && Object.keys(C.sounds).length > 0;
+  function vol(name, dflt) { return VOL[name] != null ? VOL[name] : dflt; }
+  /** One-off sound for a moment (applause, etc.). The music dips while it plays. */
   function sfx(name) {
     if (!hasSound || snd.muted || !C.sounds[name]) return;
-    try { var a = new Audio(C.sounds[name]); a.volume = .9; a.play().catch(function () { }); } catch (e) { }
+    try {
+      var a = snd.shots[name] || (snd.shots[name] = new Audio(C.sounds[name])), m = snd.tracks[snd.cur];
+      a.pause(); a.currentTime = 0; a.volume = vol(name, .9);
+      snd.played[name] = (snd.played[name] || 0) + 1;
+      if (m) { m.volume = vol(snd.cur, .4) * .45; clearTimeout(snd.duck); snd.duck = setTimeout(function () { if (snd.tracks[snd.cur]) snd.tracks[snd.cur].volume = vol(snd.cur, .4); }, 3200); }
+      a.play().catch(function () { });
+    } catch (e) { }
   }
+  /** Keeps the right background track playing: the match track during the game, the main track everywhere else. */
   function music() {
-    if (!hasSound || !C.sounds.music) return;
-    if (!snd.music) { snd.music = new Audio(C.sounds.music); snd.music.loop = true; snd.music.volume = .5; }
-    if (snd.muted) snd.music.pause(); else snd.music.play().catch(function () { });
+    if (!hasSound) return;
+    var want = cur === 'game' && C.sounds.game ? 'game' : C.sounds.music ? 'music' : null;
+    Object.keys(snd.tracks).forEach(function (k) { if (k !== want || snd.muted || !snd.on) snd.tracks[k].pause(); });
+    if (!want || snd.muted || !snd.on) return;
+    var a = snd.tracks[want];
+    if (!a) { a = snd.tracks[want] = new Audio(C.sounds[want]); a.loop = true; a.preload = 'auto'; }
+    if (want === 'game' && snd.cur !== 'game') { try { a.currentTime = 0; } catch (e) { } }
+    snd.cur = want; a.volume = vol(want, .4);
+    a.play().catch(function () { });
   }
 
   // ------------------------------------------------------------------ chrome
   function top(st, title, on) {
     var steps = '';
     if (on) { steps = '<div class="steps">'; for (var i = 1; i <= 4; i++) steps += '<i class="' + (i === on ? 'on' : i < on ? 'done' : '') + '">0' + i + '</i>'; steps += '</div>'; }
-    return '<div class="top">' + A.hph(44) + '<div class="sep"></div>' +
+    return '<div class="top' + (hasSound ? ' snd' : '') + '">' + A.hph(44) + '<div class="sep"></div>' +
       (C.crest ? '<img class="crestimg" src="' + esc(C.crest) + '" alt="">' : '<span class="wordmark">Matchday</span>') +
       (title ? '<div class="title"><small>' + st + '</small><span>' + title + '</span></div>' : '') +
       '<svg class="stripes"><use href="#stripes"/></svg>' + steps +
@@ -193,7 +210,7 @@
   var SCREENS = {}, INIT = {};
   function go(name, arg) {
     if (onLeave) { try { onLeave(); } catch (e) { } onLeave = null; }
-    cur = name; lastInput = Date.now();
+    cur = name; lastInput = Date.now(); music();
     var html = SCREENS[name](arg);
     if (html != null) stage.innerHTML = html;
     if (INIT[name]) INIT[name](arg);
@@ -537,7 +554,7 @@
       <div class="icon">${ICONS[P.icon]}</div>
       <div><div class="h" style="font-size:22px;font-weight:700">${P.heroTitle}</div><div class="note" style="font-size:17px">${P.heroText}</div></div>
     </div>
-    <div class="kick" style="font-size:12px">There’s more to discover</div>
+    <div class="kick" style="font-size:12px">${P.moreLabel || 'There’s more to discover'}</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:880px">
       ${P.feat.map(function (f) { return '<div class="card" style="padding:16px;border-radius:12px"><b style="font-size:15px">' + f[0] + '</b><div class="note">' + f[1] + '</div></div>'; }).join('')}
     </div>
@@ -869,7 +886,7 @@
   };
 
   SCREENS.thanks = function () {
-    var rec = me.rec, list = [1, 2, 3].map(function (n) { return C.products[n].prod; });
+    var rec = me.rec, list = [1, 2, 3].map(function (n) { return C.products[n].prod; }).concat(C.printer ? [C.printer] : []);
     return scr(top('', '', 0) + `
 <div class="body" style="grid-template-columns:52fr 48fr">
   <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:26px">
@@ -890,5 +907,5 @@
   window.addEventListener('resize', fit); fit();
   window.addEventListener('afterprint', function () { $('print').innerHTML = ''; });
   home();
-  window.MD = { go: go, state: function () { return { cur: cur, me: me, ui: ui, station: ALL ? 'all' : STN }; } };   // for the crew's browser console
+  window.MD = { go: go, state: function () { return { cur: cur, me: me, ui: ui, station: ALL ? 'all' : STN, sound: { track: snd.cur, playing: Object.keys(snd.tracks).filter(function (k) { return !snd.tracks[k].paused; }), played: snd.played, muted: !!snd.muted } }; } };   // for the crew's browser console
 })();
