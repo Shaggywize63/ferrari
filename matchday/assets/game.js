@@ -207,7 +207,7 @@
           pts += bonus;
           $('g-bulge').setAttribute('cx', shot.tx); $('g-bulge').setAttribute('cy', shot.ty); $('g-bulge').setAttribute('opacity', 1);
           $('g-fx').innerHTML = A.confetti(90, Math.floor(Math.random() * 999)) + banner('GOAL!', '#C9A227', 250);
-          meFig('cheer'); sfx('goal');
+          meFig('cheer'); sfx('cheer');
         } else {
           var txt = { save: 'SAVED!', over: 'OVER!', wide: 'WIDE!', post: 'POST!' }[r];
           $('g-fx').innerHTML = banner(txt, '#D8452E', 220);
@@ -322,11 +322,11 @@
           $('g-fx').innerHTML = banner('SAVED!', '#C9A227', 150, 800, 412);
           $('g-pills').innerHTML = '<span class="pill gold">+' + (100 + quick) + ' · ' + (quick >= 27 ? 'LIGHTNING REFLEXES' : quick >= 15 ? 'QUICK HANDS' : 'GOOD SAVE') + '</span>' +
             (bonus ? '<span class="pill">STREAK · ' + (S.streak + 1) + ' IN A ROW · +' + bonus + '</span>' : '');
-          sfx('save');
+          sfx('cheer');
         } else {
           $('g-fx').innerHTML = banner('BEATEN!', '#D8452E', 150, 800, 412);
           $('g-pills').innerHTML = '<span class="pill">' + (pick === null ? 'TOO LATE' : 'WRONG WAY') + '</span>';
-          sfx('goal');
+          sfx('conceded');
         }
         record(ok, pts, (dir + 1) / 2 * .8 + .1, dir ? .62 : .4);
         st = 'result'; t0 = now; tEnd = now + 1150;
