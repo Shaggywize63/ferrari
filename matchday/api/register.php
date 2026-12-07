@@ -17,15 +17,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $b      = mdBody(16384);
 $name   = trim(preg_replace('/\s+/', ' ', (string)($b['name'] ?? '')));
-$phone  = mdPhone($b['phone'] ?? '');
+$phone  = trim((string)($b['phone'] ?? ''));
 $email  = strtolower(trim((string)($b['email'] ?? '')));
 $gender = strtolower(trim((string)($b['gender'] ?? '')));
 
 if (mb_strlen($name) < 2 || mb_strlen($name) > 60 || !preg_match('/\p{L}/u', $name)) {
     mdOut(422, ['success' => false, 'field' => 'name', 'message' => 'Please enter your full name.']);
 }
-if (strlen($phone) !== 10) {
-    mdOut(422, ['success' => false, 'field' => 'phone', 'message' => 'Please enter a 10-digit contact number.']);
+if (!preg_match('/^\d{10}$/', $phone)) {   // exactly ten digits; no country code, spaces or symbols
+    mdOut(422, ['success' => false, 'field' => 'phone', 'message' => 'Please enter a 10-digit mobile number.']);
 }
 if ($email !== '' && (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
     mdOut(422, ['success' => false, 'field' => 'email', 'message' => 'That email address does not look right.']);
