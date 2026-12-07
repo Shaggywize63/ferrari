@@ -27,21 +27,11 @@
   var ROLE_KEYS = ['striker', 'playmaker', 'defender', 'goalkeeper'];
   var QUIZ = [
     // Each answer leans towards one position; the position with the most answers wins (a tie goes to the later question).
-    { q: 'A winning team is built on…', opts: [['Trust &amp; Unity', 'rings', 'defender'], ['Strong Communication', 'talk', 'playmaker']] },
-    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'lift', 'goalkeeper'], ['Guide Them for the Next Play', 'target', 'playmaker']] },
-    { q: 'What defines a true football champion?', opts: [['Skill &amp; Dedication', 'ball', 'striker'], ['Fair Play &amp; Respect', 'medal', 'defender']] },
-    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'flame', 'striker'], ['Lead by Action and Stay Calm', 'star', 'goalkeeper']] }
+    { q: 'A winning team is built on…', opts: [['Trust &amp; Unity', 'defender'], ['Strong Communication', 'playmaker']] },
+    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'goalkeeper'], ['Guide Them for the Next Play', 'playmaker']] },
+    { q: 'What defines a true football champion?', opts: [['Skill &amp; Dedication', 'striker'], ['Fair Play &amp; Respect', 'defender']] },
+    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'striker'], ['Lead by Action and Stay Calm', 'goalkeeper']] }
   ];
-  var QICON = {
-    rings: '<circle cx="18" cy="24" r="11"/><circle cx="30" cy="24" r="11" stroke="#E3A52A"/>',
-    talk: '<path d="M8 10h32a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H24l-9 8v-8H8a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3z"/><g fill="#E3A52A" stroke="none"><circle cx="16" cy="21.5" r="2.6"/><circle cx="24" cy="21.5" r="2.6"/><circle cx="32" cy="21.5" r="2.6"/></g>',
-    lift: '<circle cx="24" cy="14" r="6"/><path d="M10 12l7 12v18M38 12l-7 12v18M17 30h14"/><path d="M19 4l5-3 5 3" stroke="#E3A52A"/>',
-    target: '<circle cx="22" cy="26" r="17"/><circle cx="22" cy="26" r="10"/><circle cx="22" cy="26" r="3" fill="currentColor"/><path d="M22 26L40 8M34 6l1 7 7 1" stroke="#E3A52A"/>',
-    ball: '<circle cx="28" cy="24" r="16"/><path d="M28 16l7.6 5.5-2.9 9h-9.4l-2.9-9z" fill="currentColor"/><path d="M28 16V8M35.6 21.5l7-2.5M32.7 30.5l4.5 6.5M23.3 30.5l-4.5 6.5M20.4 21.5l-7-2.5"/><path d="M2 18h7M0 25h6M3 32h6" stroke="#E3A52A"/>',
-    medal: '<path d="M14 3l7 15M34 3l-7 15M19 3h10" stroke="#E3A52A"/><circle cx="24" cy="30" r="13"/><path d="M24 22.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z" fill="#E3A52A" stroke="none"/>',
-    flame: '<path d="M25 3c1 9 11 12 11 24a12 12 0 0 1-24 0c0-5 2-8 5-11 0 5 2 7 4 7 0-8 1-14 4-20z"/><path d="M24 44a6 6 0 0 1-6-6c0-4 4-5 6-10 2 5 6 6 6 10a6 6 0 0 1-6 6z" fill="#E3A52A" stroke="none"/>',
-    star: '<path d="M24 5l5.6 11.6 12.8 1.7-9.3 8.9 2.3 12.7L24 33.8l-11.4 6.1 2.3-12.7-9.3-8.9 12.8-1.7z" fill="#E3A52A" stroke="#E3A52A"/><path d="M40 6l3-3M44 14h4M6 40l-3 3" stroke="#E3A52A"/>'
-  };
   var SKINS = ['#F3D2B8', '#E6B894', '#C98C64', '#A9714B', '#7F4F32', '#56341F'];
   var HAIRS = ['#17110D', '#3A2413', '#6B4423', '#B8863B', '#D9C08A', '#8E9299'];
   var STYLES = [['short', 'Short'], ['long', 'Long'], ['shaved', 'Shaved']];
@@ -60,6 +50,12 @@
   function $(id) { return document.getElementById(id); }
   function pad2(n) { return ('0' + n).slice(-2); }
   function mmss(s) { s = Math.max(0, Math.round(s)); return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); }
+  /** Keeps a mobile number field to ten digits. A pasted +91 or leading 0 is dropped, not counted. */
+  function tenDigits(v) {
+    var d = String(v).replace(/\D/g, '');
+    if (d.length === 12 && d.slice(0, 2) === '91') d = d.slice(2); else if (d.length === 11 && d[0] === '0') d = d.slice(1);
+    return d.slice(0, 10);
+  }
   function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
   function hash(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function defaultJerseyName(n) {
@@ -269,7 +265,7 @@
     <h2 class="mid h">Welcome back.<br>Log in to play</h2>
     <form id="lf" style="display:grid;gap:30px;max-width:620px" autocomplete="off">
       <div class="field" id="f-code"><label>Login ID</label><input id="code" maxlength="8" placeholder="e.g. ANA981" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:.14em;font-weight:600"></div>
-      <div class="field" id="f-mob" style="display:none"><label>Contact no. <em>(two players share this ID, so we need to check)</em></label><input id="mob" inputmode="numeric" maxlength="14" placeholder="10-digit number"></div>
+      <div class="field" id="f-mob" style="display:none"><label>Contact no. <em>(two players share this ID, so we need to check)</em></label><input id="mob" type="tel" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="off"></div>
       <div class="formerr" id="lerr"></div>
       <div><button class="cta" id="lbtn" type="submit">Log in <span>→</span></button></div>
     </form>
@@ -283,11 +279,12 @@
     var code = $('code'), busy = false;
     setTimeout(function () { code.focus(); }, 50);
     code.addEventListener('input', function () { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    $('mob').addEventListener('input', function () { this.value = tenDigits(this.value); });
     $('lf').addEventListener('submit', function (e) {
       e.preventDefault(); if (busy) return;
       var id = code.value.trim(), mob = $('mob').value.replace(/\D/g, ''), needMob = $('f-mob').style.display !== 'none';
       if (id.length < 6) { $('lerr').textContent = 'Enter your 6-character login ID.'; return; }
-      if (needMob && mob.length < 10) { $('lerr').textContent = 'Enter your 10-digit contact number.'; return; }
+      if (needMob && mob.length !== 10) { $('lerr').textContent = 'Enter your 10-digit mobile number.'; return; }
       busy = true; $('lbtn').disabled = true; $('lerr').textContent = '';
       (needMob ? api('player.php', { login: id, mobile: mob }) : api('player.php?code=' + encodeURIComponent(id))).then(function (r) {
         busy = false; $('lbtn').disabled = false;
@@ -309,7 +306,7 @@
     <h2 class="mid h" style="font-size:76px">Player<br>sign up</h2>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px 34px;max-width:820px">
       <div class="field" id="f-name" style="grid-column:1/-1"><label>Full name</label><input id="name" maxlength="60" placeholder="Your name" autocapitalize="words" spellcheck="false"></div>
-      <div class="field" id="f-phone"><label>Contact no.</label><input id="phone" inputmode="numeric" maxlength="14" placeholder="10-digit number"></div>
+      <div class="field" id="f-phone"><label>Contact no.</label><input id="phone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="off"></div>
       <div class="field" id="f-email"><label>Email</label><input id="email" type="email" maxlength="120" placeholder="name@email.com" autocapitalize="none" spellcheck="false"></div>
       <div class="field" id="f-gender" style="grid-column:1/-1"><label>Gender</label><div class="seg" id="gender"><button type="button" data-g="male">Male</button><button type="button" data-g="female">Female</button></div></div>
     </div>
@@ -334,7 +331,7 @@
       var b = e.target.closest('[data-g]'); if (!b) return; gender = b.dataset.g;
       [].forEach.call($('gender').children, function (c) { c.classList.toggle('on', c === b); }); bad('gender', '');
     });
-    $('phone').addEventListener('input', function () { this.value = this.value.replace(/[^\d+ ]/g, ''); });
+    $('phone').addEventListener('input', function () { this.value = tenDigits(this.value); });
     ['name', 'phone', 'email'].forEach(function (f) { $(f).addEventListener('input', function () { if ($('f-' + f).classList.contains('bad')) bad(f, ''); }); });
     function bad(f, msg) {
       var el = $('f-' + f), old = el.querySelector('.err'); if (old) old.remove();
@@ -345,10 +342,8 @@
     $('rf').addEventListener('submit', function (e) {
       e.preventDefault(); if (busy) return;
       var name = $('name').value.replace(/\s+/g, ' ').trim(), phone = $('phone').value.replace(/\D/g, ''), email = $('email').value.trim();
-      if (phone.length === 12 && phone.slice(0, 2) === '91') phone = phone.slice(2);
-      if (phone.length === 11 && phone[0] === '0') phone = phone.slice(1);
       var ok = bad('name', name.length < 2 || !/[A-Za-zÀ-￿]/.test(name) ? 'Please enter your full name.' : '');
-      ok = bad('phone', phone.length !== 10 ? 'Please enter a 10-digit contact number.' : '') && ok;
+      ok = bad('phone', /^\d{10}$/.test(phone) ? '' : 'Please enter a 10-digit mobile number.') && ok;
       ok = bad('email', email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? 'That email address does not look right.' : '') && ok;
       ok = bad('gender', gender ? '' : 'Please choose an option.') && ok;
       if (!ok) return;
@@ -373,7 +368,7 @@
       <svg viewBox="0 0 400 300"><ellipse cx="200" cy="140" rx="70" ry="92" fill="none" stroke="#E3C355" stroke-width="3" stroke-dasharray="10 8"/><path d="M20 40V20h20M380 40V20h-20M20 260v20h20M380 260v20h-20" stroke="#fff" stroke-width="3" fill="none"/></svg>
       <span class="camst" id="camst">Starting camera…</span></div>
     <div style="display:flex;gap:12px;align-items:center"><button class="cta center" id="snap" style="height:64px;min-width:190px;flex:none" disabled>Take photo</button>
-      <span class="note" style="font-size:14px">Line your face up with the oval. Your player’s skin tone and hair colour are picked from the photo; change them on the right if you like.</span></div>
+      <span class="note" style="font-size:14px">Line your face up with the oval. Choose your player’s look on the right. Anything you don’t choose is suggested from your photo.</span></div>
     <div class="card" style="display:flex;gap:18px;align-items:center;padding:16px 20px;border-left:4px solid var(--hp)">
       <div class="icon" style="width:60px;height:60px">${ICONS.cam}</div>
       <div><div class="h" style="font-size:18px;font-weight:700;text-transform:uppercase">5MP IR camera</div><div class="note" style="font-size:14px">Your player photo, shot on the <b class="blue">HP OmniBook 5</b>.</div></div>
@@ -397,6 +392,7 @@
   };
   INIT.avatar = function () {
     var av = me.rec.av, vid = $('vid'), stream = null, shot = false, timer = 0;
+    var picked = me.rec.avPicked = me.rec.avPicked && typeof me.rec.avPicked === 'object' ? me.rec.avPicked : {};
     function paint() { $('avp').innerHTML = A.bust('white', 270, av); }
     function nearest(list, rgb) {
       var best = list[0], bd = 1e9;
@@ -408,13 +404,14 @@
       for (i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
       return [r / n, g / n, b / n];
     }
-    function select(key, v) {
+    function select(key, v, byHand) {
+      if (byHand) picked[key] = 1; else if (picked[key]) return;   // the photo only suggests what the player has not chosen
       av[key] = v;
       [].forEach.call(stage.querySelectorAll('[data-sw="' + key + '"] button'), function (b) { b.classList.toggle('on', b.dataset.v === v); });
       paint();
     }
     stage.querySelectorAll('[data-sw]').forEach(function (g) {
-      g.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) select(g.dataset.sw, b.dataset.v); });
+      g.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) select(g.dataset.sw, b.dataset.v, true); });
     });
     paint();
     if (me.rec.photo) showStill(me.rec.photo); else startCam();
@@ -463,8 +460,8 @@
   // ------------------------------------------------------------------ 03 · questionnaire
   function roleFromQuiz(a) {
     var tally = {}, i, best = 0, role = 'playmaker';
-    for (i = 0; i < QUIZ.length; i++) { var r = QUIZ[i].opts[a[i]][2]; tally[r] = (tally[r] || 0) + 1; }
-    for (i = 0; i < QUIZ.length; i++) { var k = QUIZ[i].opts[a[i]][2]; if (tally[k] >= best) { best = tally[k]; role = k; } }
+    for (i = 0; i < QUIZ.length; i++) { var r = QUIZ[i].opts[a[i]][1]; tally[r] = (tally[r] || 0) + 1; }
+    for (i = 0; i < QUIZ.length; i++) { var k = QUIZ[i].opts[a[i]][1]; if (tally[k] >= best) { best = tally[k]; role = k; } }
     return role;
   }
   SCREENS.quiz = function () {
@@ -480,9 +477,9 @@
   <div id="qs" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 56px 20px 44px">
     ${QUIZ.map(function (Qn, i) {
       return '<div class="qb" data-q="' + i + '"><span class="kick" style="font-size:13px">Question ' + (i + 1) + ' of ' + QUIZ.length + '</span>' +
-        '<h3 class="h" style="margin:6px 0 10px;font-size:29px;font-weight:700;line-height:1.1;white-space:nowrap">' + Qn.q + '</h3>' +
+        '<h3 class="qq">' + Qn.q + '</h3>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">' + Qn.opts.map(function (o, j) {
-          return '<button class="opt qo' + (a[i] === j ? ' on' : '') + '" data-i="' + j + '"><svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;overflow:visible">' + QICON[o[1]] + '</svg><b>' + o[0] + '</b></button>';
+          return '<button class="opt qo' + (a[i] === j ? ' on' : '') + '" data-i="' + j + '">' + o[0] + '</button>';
         }).join('') + '</div></div>';
     }).join('')}
   </div>
@@ -595,10 +592,12 @@
       ${A.ORDER.map(function (k) { return '<button class="kit" data-k="' + k + '">' + A.jersey(k, { w: 92, shadow: false }) + '<span>' + A.KITS[k].label + '</span><i>✓</i></button>'; }).join('')}</div></div>
     <div><div class="kick" style="font-size:12px">02 · Player number</div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:stretch">
-        <input class="numbox" id="num" inputmode="numeric" maxlength="2" value="${rec.num}">
+        <div class="numwrap"><button class="step" id="numdn" aria-label="One lower">−</button>
+          <label class="numlab"><input class="numbox" id="num" type="text" inputmode="numeric" value="${rec.num}" autocomplete="off" aria-label="Player number"><span>Type your number</span></label>
+          <button class="step" id="numup" aria-label="One higher">+</button></div>
         <div style="flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-content:start" id="picks">
           ${NUM_PICKS.map(function (n) { return '<button class="pick" data-n="' + n + '">' + n + '</button>'; }).join('')}
-          <span style="grid-column:1/-1;font-size:13px;color:var(--muted);align-self:center;margin-top:6px">Pick a favourite or type any number from 1 to 99</span>
+          <span style="grid-column:1/-1;font-size:13px;color:var(--muted);align-self:center;margin-top:6px">Type any number from 1 to 99 in the box, use − and +, or pick a favourite</span>
         </div>
       </div></div>
     <div><div class="kick" style="font-size:12px">03 · Player name</div>
@@ -621,12 +620,30 @@
       $('pname').parentNode.style.opacity = rec.showName ? 1 : .45;
     }
     $('kits').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) { rec.kit = b.dataset.k; paint(); } });
-    $('picks').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (b) { rec.num = +b.dataset.n; rec.numSet = true; $('num').value = rec.num; paint(); } });
-    $('num').addEventListener('input', function () {
-      this.value = this.value.replace(/\D/g, '').slice(0, 2);
-      var n = +this.value; if (n >= 1 && n <= 99) { rec.num = n; rec.numSet = true; paint(); }
+    $('picks').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (b) { rec.num = +b.dataset.n; rec.numSet = true; $('num').value = rec.num; fresh = true; paint(); } });
+    // Typing replaces the number: the first digit after tapping the box starts a new number, a second digit
+    // completes it, and a third starts over. Nothing has to be deleted first.
+    var fresh = true;
+    function setNum(txt) {
+      txt = txt.replace(/\D/g, '').slice(0, 2); if (txt.length === 2 && txt[0] === '0') txt = txt[1];
+      $('num').value = txt;
+      var n = +txt; if (n >= 1 && n <= 99) { rec.num = n; rec.numSet = true; paint(); }
+    }
+    $('num').addEventListener('beforeinput', function (e) {
+      if (e.inputType !== 'insertText' || e.data == null) return;
+      e.preventDefault();
+      var d = e.data.replace(/\D/g, ''); if (!d) return;
+      var curv = fresh || this.value.length >= 2 ? '' : this.value;
+      fresh = false; setNum(curv + d);
     });
+    $('num').addEventListener('input', function () { fresh = false; setNum(this.value); });   // paste, delete, on-screen keyboards
+    $('num').addEventListener('focus', function () { fresh = true; });
+    $('num').addEventListener('pointerdown', function () { fresh = true; });   // tapping the box again also starts a new number
     $('num').addEventListener('blur', function () { this.value = rec.num; });
+    $('num').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+    function stepNum(d) { rec.num = Math.max(1, Math.min(99, rec.num + d)); rec.numSet = true; $('num').value = rec.num; fresh = true; paint(); }
+    $('numdn').addEventListener('click', function () { stepNum(-1); });
+    $('numup').addEventListener('click', function () { stepNum(1); });
     $('pname').addEventListener('input', function () {
       this.value = this.value.toUpperCase().replace(/[^A-Z'\- ]/g, '').slice(0, 12);
       rec.pname = this.value.trim(); if (rec.pname && !rec.showName) rec.showName = true; paint();
