@@ -723,7 +723,7 @@
     $('ghow').innerHTML = S ? S.how.map(function (h) { return '<div class="card" style="padding:16px 18px;border-top:3px solid ' + h[0] + '"><div class="kick ' + h[1] + '" style="font-size:12px' + (h[0] === 'var(--navy)' ? ';color:var(--navy)' : '') + '">' + h[2] + '</div><div class="how" style="font-size:16px">' + h[3] + '</div></div>'; }).join('')
       : '<div class="note" style="grid-column:1/-1;font-size:17px;align-self:center">Choose Striker or Goalkeeper to see how it works.</div>';
     var go = $('ggo'); if (!go) return;
-    go.disabled = !pick; go.innerHTML = (S ? S.cta : 'Choose your goal') + ' <span>→</span>';
+    go.disabled = !pick; go.innerHTML = (S ? S.cta : 'Choose your role') + ' <span>→</span>';
   }
   ACT.pick = function (a) { if (a !== 'taker' && a !== 'keeper') return; me.rec.play = a; paintSides(); };
   SCREENS.gintro = function () {
@@ -735,11 +735,11 @@
 <div class="body" style="grid-template-columns:11fr 10fr">
   <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:20px">
     <span class="kick gold">${R.label} · No. ${rec.num}</span>
-    <h2 class="mid h" style="font-size:70px">Select your goal</h2>
+    <h2 class="mid h" style="font-size:70px">Select your role</h2>
     <p class="lead" style="max-width:36ch;font-size:22px">${left > 0 ? 'You have <span class="blue" style="font-weight:600">' + (C.gameSeconds || 60) + ' seconds</span>. How many can you get?' : 'You have played all your games. Your best score counts.'}</p>
     ${left > 0 ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:820px">${opts}</div>
     <div id="ghow" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:820px;min-height:150px"></div>
-    <div style="display:flex;align-items:center;gap:20px"><button class="cta" id="ggo" data-act="go:game" disabled>Choose your goal <span>→</span></button>
+    <div style="display:flex;align-items:center;gap:20px"><button class="cta" id="ggo" data-act="go:game" disabled>Choose your role <span>→</span></button>
       <span class="note" style="font-size:14px">${rec.tries ? 'One more go. Your best score counts.' : ''}</span></div>` : `<div><button class="cta" data-act="go:fulltime">See my result <span>→</span></button></div>`}
   </div>
   <div style="position:relative;overflow:hidden;background:#0D1B3E">
