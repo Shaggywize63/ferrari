@@ -76,6 +76,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .opt:hover{border-color:var(--navy)}
 .opt.on{background:var(--navy);border-color:var(--navy);color:#fff}.opt.on small{color:#C9D3E1}
 .opt.sm{height:76px}
+.opt.gopt{height:116px;padding:0 26px;border-radius:8px;gap:8px}
+.opt.gopt b{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.01em}
+.opt.gopt small{font-size:15px;letter-spacing:0;line-height:1.35;white-space:normal}
 .qq{margin:8px 0 12px;font:500 25px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--ink);white-space:nowrap}
 .opt.qo{flex-direction:row;align-items:center;height:76px;padding:0 24px;border-radius:8px;font:400 20px/1.25 Inter,system-ui,sans-serif}
 

@@ -24,13 +24,12 @@
     defender: { label: 'Defender', abbr: 'CB', num: 4, stats: ['Tackling', 'Strength', 'Positioning'], line: 'Nothing gets past you. You read the danger and win the ball back.' },
     goalkeeper: { label: 'Goalkeeper', abbr: 'GK', num: 1, stats: ['Reflexes', 'Handling', 'Positioning'], line: 'Last line, first to react. You make the saves that win matches.' }
   };
-  var ROLE_KEYS = ['striker', 'playmaker', 'defender', 'goalkeeper'];
   var QUIZ = [
     // Each answer leans towards one position; the position with the most answers wins (a tie goes to the later question).
     { q: 'A winning team is built on…', opts: [['Trust &amp; Unity', 'defender'], ['Strong Communication', 'playmaker']] },
-    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'goalkeeper'], ['Guide Them for the Next Play', 'playmaker']] },
+    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'defender'], ['Guide Them for the Next Play', 'playmaker']] },
     { q: 'What defines a true football champion?', opts: [['Skill &amp; Dedication', 'striker'], ['Fair Play &amp; Respect', 'defender']] },
-    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'striker'], ['Lead by Action and Stay Calm', 'goalkeeper']] }
+    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'striker'], ['Lead by Action and Stay Calm', 'playmaker']] }
   ];
   var SKINS = ['#F3D2B8', '#E6B894', '#C98C64', '#A9714B', '#7F4F32', '#56341F'];
   var HAIRS = ['#17110D', '#3A2413', '#6B4423', '#B8863B', '#D9C08A', '#8E9299'];
@@ -108,6 +107,7 @@
       };
     });
     rec.quiz = Array.isArray(rec.quiz) ? rec.quiz.slice(0, 4).map(function (v) { return v === 0 || v === 1 ? v : null; }) : [];
+    if (rec.play !== 'keeper' && rec.play !== 'taker') delete rec.play;
     rec.tries = Math.max(0, Math.round(+rec.tries) || 0); rec.done = rec.done && typeof rec.done === 'object' ? rec.done : {};
     return rec;
   }
@@ -125,7 +125,8 @@
     for (var k in (extra || {})) o[k] = extra[k];
     return o;
   }
-  function gameMode(rec) { return rec.role === 'goalkeeper' ? 'keeper' : 'taker'; }
+  /** The side the player picked on the game intro screen. */
+  function gameMode(rec) { return rec.play === 'keeper' ? 'keeper' : 'taker'; }
 
   // ------------------------------------------------------------------ saving
   var pending = {};
@@ -706,43 +707,60 @@
   };
 
   // ------------------------------------------------------------------ 09 · game intro
+  var SIDES = {
+    taker: { name: 'Striker', sub: 'Take penalties. Score as many as you can.', cta: 'Take your shot', verb: 'score',
+      how: [['var(--hp)', '', 'Aim', 'Move the target with <kbd class="lt">←</kbd> <kbd class="lt">→</kbd> <kbd class="lt">↑</kbd> <kbd class="lt">↓</kbd> or tap the goal.'], ['var(--gold)', 'gold', 'Power', 'Press <kbd class="lt">SPACE</kbd> when the bar is in the white zone.'], ['var(--navy)', '', 'Score', 'Top corners count double. Every goal goes on your card.']] },
+    keeper: { name: 'Goalkeeper', sub: 'Face the shots. Save as many as you can.', cta: 'Get in goal', verb: 'save',
+      how: [['var(--hp)', '', 'Watch', 'The striker shoots left, right or straight at you.'], ['var(--gold)', 'gold', 'Dive', 'Press <kbd class="lt">←</kbd> <kbd class="lt">↓</kbd> <kbd class="lt">→</kbd> or tap that side before the ball arrives.'], ['var(--navy)', '', 'Score', 'Faster saves score more. Every save goes on your card.']] }
+  };
+  function paintSides() {
+    var pick = me.rec.play, S = SIDES[pick], left = (C.maxGames || 2) - me.rec.tries;
+    [].forEach.call(stage.querySelectorAll('[data-pick]'), function (el) {
+      var on = el.dataset.pick === pick;
+      if (el.classList.contains('gopt')) el.classList.toggle('on', on);
+      else { el.style.opacity = !pick || on ? 1 : .55; el.style.borderColor = on ? '#E3C355' : ''; }
+    });
+    $('ghow').innerHTML = S ? S.how.map(function (h) { return '<div class="card" style="padding:16px 18px;border-top:3px solid ' + h[0] + '"><div class="kick ' + h[1] + '" style="font-size:12px' + (h[0] === 'var(--navy)' ? ';color:var(--navy)' : '') + '">' + h[2] + '</div><div class="how" style="font-size:16px">' + h[3] + '</div></div>'; }).join('')
+      : '<div class="note" style="grid-column:1/-1;font-size:17px;align-self:center">Choose Striker or Goalkeeper to see how it works.</div>';
+    var go = $('ggo'); if (!go) return;
+    go.disabled = !pick; go.innerHTML = (S ? S.cta : 'Choose your goal') + ' <span>→</span>';
+  }
+  ACT.pick = function (a) { if (a !== 'taker' && a !== 'keeper') return; me.rec.play = a; paintSides(); };
   SCREENS.gintro = function () {
-    var rec = me.rec, R = ROLES[rec.role], keep = gameMode(rec) === 'keeper', left = (C.maxGames || 2) - rec.tries;
+    var rec = me.rec, R = ROLES[rec.role], left = (C.maxGames || 2) - rec.tries;
     var scene = '<svg viewBox="0 0 1600 900" width="1600" height="900" style="display:block">' + A.pitchShoot() + keeperFig() + A.GOAL_FRAME + A.ball(846, 708, 32) +
       '<g transform="translate(400 418) scale(1.1)">' + A.playerG(rec.kit, fig(rec, { view: 'back' })) + '</g><rect width="1600" height="900" fill="url(#vig)"/></svg>';
-    var how = keep
-      ? [['var(--hp)', '', 'Watch', 'The striker shoots left, right or straight at you.'], ['var(--gold)', 'gold', 'Dive', 'Press <kbd class="lt">←</kbd> <kbd class="lt">↓</kbd> <kbd class="lt">→</kbd> or tap that side before the ball arrives.'], ['var(--navy)', '', 'Score', 'Faster saves score more. Every save goes on your card.']]
-      : [['var(--hp)', '', 'Aim', 'Move the target with <kbd class="lt">←</kbd> <kbd class="lt">→</kbd> <kbd class="lt">↑</kbd> <kbd class="lt">↓</kbd> or tap the goal.'], ['var(--gold)', 'gold', 'Power', 'Press <kbd class="lt">SPACE</kbd> when the bar is in the white zone.'], ['var(--navy)', '', 'Score', 'Top corners count double. Every goal goes on your card.']];
+    var opts = ['taker', 'keeper'].map(function (k) { return '<button class="opt gopt" data-act="pick:' + k + '" data-pick="' + k + '"><b>' + SIDES[k].name + '</b><small>' + SIDES[k].sub + '</small></button>'; }).join('');
     return scr(top('Station 03', 'Penalty challenge', 3) + `
 <div class="body" style="grid-template-columns:11fr 10fr">
-  <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:22px">
+  <div class="pad" style="display:flex;flex-direction:column;justify-content:center;gap:20px">
     <span class="kick gold">${R.label} · No. ${rec.num}</span>
-    <h2 class="mid h" style="font-size:70px">How many can you ${keep ? 'save' : 'score'} in <span class="blue">${C.gameSeconds || 60} seconds?</span></h2>
-    <p class="lead" style="max-width:34ch">${keep ? 'You’re in goal. Read the shot, pick your side and keep it out.' : 'You’re on penalty duty. Pick your corner, time your power and beat the keeper.'}</p>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:820px">
-      ${how.map(function (h) { return '<div class="card" style="padding:18px;border-top:3px solid ' + h[0] + '"><div class="kick ' + h[1] + '" style="font-size:12px' + (h[0] === 'var(--navy)' ? ';color:var(--navy)' : '') + '">' + h[2] + '</div><div class="how">' + h[3] + '</div></div>'; }).join('')}
-    </div>
-    <div style="display:flex;align-items:center;gap:20px">${left > 0 ? '<button class="cta" data-act="go:game">' + (keep ? 'Get in goal' : 'Take your shot') + ' <span>→</span></button>' : '<button class="cta" data-act="go:fulltime">See my result <span>→</span></button>'}
-      <span class="note" style="font-size:14px">${left > 0 ? (rec.tries ? 'One more go. Your best score counts.' : '') : 'You have played all your games. Your best score counts.'}</span></div>
+    <h2 class="mid h" style="font-size:70px">Select your goal</h2>
+    <p class="lead" style="max-width:36ch;font-size:22px">${left > 0 ? 'You have <span class="blue" style="font-weight:600">' + (C.gameSeconds || 60) + ' seconds</span>. How many can you get?' : 'You have played all your games. Your best score counts.'}</p>
+    ${left > 0 ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:820px">${opts}</div>
+    <div id="ghow" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:820px;min-height:150px"></div>
+    <div style="display:flex;align-items:center;gap:20px"><button class="cta" id="ggo" data-act="go:game" disabled>Choose your goal <span>→</span></button>
+      <span class="note" style="font-size:14px">${rec.tries ? 'One more go. Your best score counts.' : ''}</span></div>` : `<div><button class="cta" data-act="go:fulltime">See my result <span>→</span></button></div>`}
   </div>
   <div style="position:relative;overflow:hidden;background:#0D1B3E">
     <div style="position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-52%) scale(.82)">${scene}</div>
     <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,27,62,0) 45%,rgba(13,27,62,.92) 88%)"></div>
     <div style="position:absolute;left:36px;right:36px;bottom:30px;display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#fff">
-      <div class="glass" style="padding:16px 18px;display:flex;gap:14px;align-items:center;${keep ? 'opacity:.6' : 'border-color:#E3C355'}"><svg width="40" height="40" viewBox="-20 -20 40 40" style="flex:none">${A.ball(0, 0, 17, false)}</svg><div><b style="font-size:17px">Striker · Playmaker · Defender</b><div style="font-size:14px;opacity:.8">Take penalties. Score as many as you can.</div></div></div>
-      <div class="glass" style="padding:16px 18px;display:flex;gap:14px;align-items:center;${keep ? 'border-color:#E3C355' : 'opacity:.6'}">${ICONS.glove}<div><b style="font-size:17px">Goalkeeper</b><div style="font-size:14px;opacity:.8">Dive left, right or stay. Save as many as you can.</div></div></div>
+      <div class="glass${left > 0 ? ' gbtn' : ''}" ${left > 0 ? 'data-act="pick:taker" data-pick="taker"' : ''} style="padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:pointer"><svg width="40" height="40" viewBox="-20 -20 40 40" style="flex:none">${A.ball(0, 0, 17, false)}</svg><div><b style="font-size:17px">Striker</b><div style="font-size:14px;opacity:.8">Take penalties. Score as many as you can.</div></div></div>
+      <div class="glass${left > 0 ? ' gbtn' : ''}" ${left > 0 ? 'data-act="pick:keeper" data-pick="keeper"' : ''} style="padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:pointer">${ICONS.glove}<div><b style="font-size:17px">Goalkeeper</b><div style="font-size:14px;opacity:.8">Dive left, right or stay. Save as many as you can.</div></div></div>
     </div>
     <div class="glass" style="position:absolute;right:30px;top:26px;text-align:right;padding:14px 20px 10px"><div style="font-size:12px;letter-spacing:.22em;opacity:.8">ON THE CLOCK</div><div class="h" style="font-size:80px;font-weight:800;line-height:.95;color:#E3C355">${C.gameSeconds || 60}<small style="font-size:28px;color:#fff;opacity:.8"> sec</small></div></div>
   </div>
 </div>` + foot('restart', 'Station 03 · Penalty challenge'));
   };
+  INIT.gintro = function () { if ($('ggo')) paintSides(); };
 
   // ------------------------------------------------------------------ 10-12 · the game
   SCREENS.game = function () {
     var rec = me.rec, g;
     g = window.Game.start(stage, {
       mode: gameMode(rec), seconds: C.gameSeconds || 60, sfx: sfx,
-      me: { name: rec.name, roleLabel: ROLES[rec.role].label, num: rec.num, kit: rec.kit, pname: rec.pname, showName: rec.showName, av: rec.av },
+      me: { name: rec.name, roleLabel: gameMode(rec) === 'keeper' ? 'Goalkeeper' : 'Striker', num: rec.num, kit: rec.kit, pname: rec.pname, showName: rec.showName, av: rec.av },
       onEnd: function (res) {
         rec.game = res; rec.tries = (rec.tries || 0) + 1;
         if (!rec.best || res.score > rec.best.score) rec.best = res;
@@ -777,7 +795,7 @@
       <div class="card" style="padding:18px"><div class="kick" style="font-size:11px;color:var(--muted)">Match score</div><div class="h" style="font-size:40px;font-weight:800;color:var(--hp)">${g.score}</div></div>
     </div>
     <div class="lead" id="rank" style="font-size:20px;min-height:28px">${ui.rank ? rankHtml(ui.rank) : ''}</div>
-    <div style="display:flex;gap:12px"><button class="cta" data-act="go:end3">Next: your card <span>→</span></button>${left > 0 ? '<button class="cta ghost" data-act="go:game" style="min-width:0">Try again</button>' : ''}</div>
+    <div style="display:flex;gap:12px"><button class="cta" data-act="go:end3">Next: your card <span>→</span></button>${left > 0 ? '<button class="cta ghost" data-act="go:gintro" style="min-width:0">Try again</button>' : ''}</div>
   </div>
   <div style="position:relative;overflow:hidden;background:linear-gradient(180deg,#0D1B3E,#1D3972 55%,#2A8553 55%,#1B6B40)">
     <svg viewBox="0 0 800 748" style="position:absolute;inset:0;width:100%;height:100%">
@@ -799,7 +817,7 @@
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   function sp(x, v) { if ('letterSpacing' in x) x.letterSpacing = v + 'px'; }
   function cardFacts(rec) {
-    var g = rec.best || rec.game, keep = gameMode(rec) === 'keeper', st = rec.stats || [['—', '—'], ['—', '—'], ['—', '—']];
+    var g = rec.best || rec.game, keep = !!g && g.mode === 'keeper', st = rec.stats || [['—', '—'], ['—', '—'], ['—', '—']];
     return {
       rating: rating(rec), abbr: ROLES[rec.role].abbr, role: ROLES[rec.role].label,
       rows: [[st[0][0], st[0][1]], [keep ? 'Saves' : 'Goals', g ? g.made : '—'], [st[1][0], st[1][1]], [keep ? 'Shots faced' : 'Penalties', g ? g.shots : '—'],
