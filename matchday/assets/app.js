@@ -25,12 +25,12 @@
     goalkeeper: { label: 'Goalkeeper', abbr: 'GK', num: 1, stats: ['Reflexes', 'Handling', 'Positioning'], line: 'Last line, first to react. You make the saves that win matches.' }
   };
   var QUIZ = [
-    // Each answer leans towards one position; the position with the most answers wins (a tie goes to the later question).
-    { q: 'A winning team is built on…', opts: [['Trust &amp; Unity', 'defender'], ['Strong Communication', 'playmaker']] },
-    { q: 'A teammate misses an important chance. Your first move?', opts: [['Lift Their Confidence', 'defender'], ['Guide Them for the Next Play', 'playmaker']] },
-    { q: 'What defines a true football champion?', opts: [['Skill &amp; Dedication', 'striker'], ['Fair Play &amp; Respect', 'defender']] },
-    { q: 'When the match reaches a critical moment, you…', opts: [['Inspire the Team to Push Forward', 'striker'], ['Lead by Action and Stay Calm', 'playmaker']] }
+    // Each answer carries points for [striker, playmaker, defender]; the position with the most points wins.
+    // A tie goes to the position the first question leaned to most.
+    { q: 'What is your biggest strength on the field?', opts: [['Leadership', [0, 1, 2]], ['Creativity', [1, 2, 0]], ['Speed', [2, 1, 0]], ['Teamwork', [0, 2, 1]]] },
+    { q: 'What does winning mean to you?', opts: [['Making History', [2, 0, 1]], ['Breaking Records', [2, 1, 0]], ['Inspiring Others', [0, 2, 1]], ['Creating Legacy', [1, 0, 2]]] }
   ];
+  var QPOS = ['striker', 'playmaker', 'defender'];
   var SKINS = ['#F3D2B8', '#E6B894', '#C98C64', '#A9714B', '#7F4F32', '#56341F'];
   var HAIRS = ['#17110D', '#3A2413', '#6B4423', '#B8863B', '#D9C08A', '#8E9299'];
   var STYLES = [['short', 'Short'], ['long', 'Long'], ['shaved', 'Shaved']];
@@ -106,7 +106,7 @@
         map: (Array.isArray(g.map) ? g.map : []).slice(0, 40).map(function (m) { return [Math.max(-.2, Math.min(1.2, +m[0] || 0)), Math.max(-.2, Math.min(1.2, +m[1] || 0)), m[2] ? 1 : 0]; })
       };
     });
-    rec.quiz = Array.isArray(rec.quiz) ? rec.quiz.slice(0, 4).map(function (v) { return v === 0 || v === 1 ? v : null; }) : [];
+    rec.quiz = Array.isArray(rec.quiz) ? rec.quiz.slice(0, QUIZ.length).map(function (v) { return typeof v === 'number' && v >= 0 && v <= 3 ? Math.round(v) : null; }) : [];
     if (rec.play !== 'keeper' && rec.play !== 'taker') delete rec.play;
     rec.tries = Math.max(0, Math.round(+rec.tries) || 0); rec.done = rec.done && typeof rec.done === 'object' ? rec.done : {};
     return rec;
@@ -369,7 +369,7 @@
       <svg viewBox="0 0 400 300"><ellipse cx="200" cy="140" rx="70" ry="92" fill="none" stroke="#E3C355" stroke-width="3" stroke-dasharray="10 8"/><path d="M20 40V20h20M380 40V20h-20M20 260v20h20M380 260v20h-20" stroke="#fff" stroke-width="3" fill="none"/></svg>
       <span class="camst" id="camst">Starting camera…</span></div>
     <div style="display:flex;gap:12px;align-items:center"><button class="cta center" id="snap" style="height:64px;min-width:190px;flex:none" disabled>Take photo</button>
-      <span class="note" style="font-size:14px">Line your face up with the oval. Choose your player’s look on the right. Anything you don’t choose is suggested from your photo.</span></div>
+      <span class="note" style="font-size:14px">Line your face up with the oval and take your photo. Your player then appears on the right, with a look suggested from your photo.</span></div>
     <div class="card" style="display:flex;gap:18px;align-items:center;padding:16px 20px;border-left:4px solid var(--hp)">
       <div class="icon" style="width:60px;height:60px">${ICONS.cam}</div>
       <div><div class="h" style="font-size:18px;font-weight:700;text-transform:uppercase">5MP IR camera</div><div class="note" style="font-size:14px">Your player photo, shot on the <b class="blue">HP OmniBook 5</b>.</div></div>
@@ -379,7 +379,10 @@
     <span class="kick">Your player</span>
     <div style="display:flex;gap:30px;align-items:flex-end">
       <div class="avframe" id="avp" style="width:290px;height:320px;flex:none"></div>
-      <div style="display:grid;gap:18px">
+      <div id="avhint" style="width:330px;display:grid;gap:14px;align-self:center"><b class="h" style="font-size:24px;line-height:1.2">Your player appears here after your photo</b>
+        <span class="note" id="avnote" style="font-size:15px">Take your photo on the left. Then you can choose your skin tone, hair colour and hair style.</span>
+        <button class="cta ghost center" id="avskip" style="display:none;height:56px;min-width:0;font-size:14px">Build without a photo</button></div>
+      <div id="avpick" style="display:none;gap:18px">
         <div><div class="kick" style="font-size:12px;color:var(--muted);margin-bottom:10px">Skin tone</div>${sw(SKINS, 'skin')}</div>
         <div><div class="kick" style="font-size:12px;color:var(--muted);margin-bottom:10px">Hair colour</div>${sw(HAIRS, 'hair')}</div>
         <div><div class="kick" style="font-size:12px;color:var(--muted);margin-bottom:10px">Hair style</div>
@@ -387,14 +390,20 @@
       </div>
     </div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;max-width:650px"><span class="h" style="font-size:28px;font-weight:700;text-transform:uppercase">${esc(me.rec.name)}</span><span style="color:var(--muted);letter-spacing:.1em">Login ID · <b style="color:var(--ink)">${esc(me.login)}</b></span></div>
-    <div><button class="cta" data-act="go:quiz">Looks good <span>→</span></button></div>
+    <div><button class="cta" id="avgo" data-act="go:quiz" disabled>Looks good <span>→</span></button></div>
   </div>
 </div>` + foot('restart', 'Station 01 · Registration &amp; avatar'));
   };
   INIT.avatar = function () {
     var av = me.rec.av, vid = $('vid'), stream = null, shot = false, timer = 0;
     var picked = me.rec.avPicked = me.rec.avPicked && typeof me.rec.avPicked === 'object' ? me.rec.avPicked : {};
-    function paint() { $('avp').innerHTML = A.bust('white', 270, av); }
+    var revealed = false, SIL = '<svg viewBox="0 0 200 230" width="270" height="310" style="display:block"><path d="M18 230c0-52 34-80 82-80s82 28 82 80z" fill="#C3D3E8"/><rect x="84" y="128" width="32" height="30" rx="10" fill="#C3D3E8"/><rect x="54" y="34" width="92" height="112" rx="46" fill="#C3D3E8"/></svg>';
+    $('avp').innerHTML = SIL;
+    function paint() { if (revealed) $('avp').innerHTML = A.bust('white', 270, av); }
+    /** The player is only drawn once there is a photo (or the crew chose to build without one). */
+    function reveal() {
+      revealed = true; $('avhint').style.display = 'none'; $('avpick').style.display = 'grid'; $('avgo').disabled = false; paint();
+    }
     function nearest(list, rgb) {
       var best = list[0], bd = 1e9;
       list.forEach(function (c) { var n = parseInt(c.slice(1), 16), d = Math.pow((n >> 16) - rgb[0], 2) + Math.pow((n >> 8 & 255) - rgb[1], 2) + Math.pow((n & 255) - rgb[2], 2); if (d < bd) { bd = d; best = c; } });
@@ -414,8 +423,7 @@
     stage.querySelectorAll('[data-sw]').forEach(function (g) {
       g.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) select(g.dataset.sw, b.dataset.v, true); });
     });
-    paint();
-    if (me.rec.photo) showStill(me.rec.photo); else startCam();
+    if (me.rec.photo) { showStill(me.rec.photo); reveal(); } else startCam();
 
     function startCam() {
       shot = false; $('snap').textContent = 'Take photo';
@@ -427,7 +435,11 @@
         $('camst').textContent = '● Camera ready'; $('snap').disabled = false;
       }, noCam);
     }
-    function noCam() { $('camst').textContent = 'Camera not available · choose your look on the right'; $('snap').disabled = true; vid.style.display = 'none'; }
+    function noCam() {
+      $('camst').textContent = 'Camera not available'; $('snap').disabled = true; vid.style.display = 'none';
+      $('avnote').textContent = 'No camera was found. Ask a crew member, or build your player without a photo.';
+      $('avskip').style.display = ''; $('avskip').onclick = reveal;
+    }
     function stopCam() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } }
     function showStill(src) {
       shot = true; vid.style.display = 'none';
@@ -445,11 +457,11 @@
       select('skin', nearest(SKINS, avg(x, 96, 118, 48, 34)));
       select('hair', nearest(HAIRS, avg(x, 96, 22, 48, 16)));
       me.rec.photo = c.toDataURL('image/jpeg', .74);
-      stopCam(); showStill(me.rec.photo);
+      stopCam(); showStill(me.rec.photo); reveal();
       $('cam').insertAdjacentHTML('beforeend', '<div class="flash"></div>'); sfx('shutter');
     }
     $('snap').addEventListener('click', function () {
-      if (shot) { me.rec.photo = ''; startCam(); return; }
+      if (shot) { me.rec.photo = ''; $('avgo').disabled = true; startCam(); return; }
       if (timer) return;
       var n = 3, el = document.createElement('div'); el.className = 'count'; el.textContent = n; $('cam').appendChild(el);
       $('snap').disabled = true;
@@ -460,10 +472,15 @@
 
   // ------------------------------------------------------------------ 03 · questionnaire
   function roleFromQuiz(a) {
-    var tally = {}, i, best = 0, role = 'playmaker';
-    for (i = 0; i < QUIZ.length; i++) { var r = QUIZ[i].opts[a[i]][1]; tally[r] = (tally[r] || 0) + 1; }
-    for (i = 0; i < QUIZ.length; i++) { var k = QUIZ[i].opts[a[i]][1]; if (tally[k] >= best) { best = tally[k]; role = k; } }
-    return role;
+    var t = [0, 0, 0], i, p, w = [];
+    for (i = 0; i < QUIZ.length; i++) for (p = 0; p < 3; p++) t[p] += QUIZ[i].opts[a[i]][1][p];
+    var m = Math.max(t[0], t[1], t[2]);
+    for (p = 0; p < 3; p++) if (t[p] === m) w.push(p);
+    w.sort(function (x, y) {
+      for (var q = 0; q < QUIZ.length; q++) { var d = QUIZ[q].opts[a[q]][1][y] - QUIZ[q].opts[a[q]][1][x]; if (d) return d; }
+      return x - y;
+    });
+    return QPOS[w[0]];
   }
   SCREENS.quiz = function () {
     var rec = me.rec, a = rec.quiz || [];
@@ -475,9 +492,9 @@
     <button class="cta" id="qgo" style="width:340px;min-width:0;height:70px" disabled>Reveal my position <span>→</span></button>
     <span class="note" id="qleft" style="font-size:14px;min-height:20px"></span>
   </div>
-  <div id="qs" style="display:flex;flex-direction:column;justify-content:space-between;padding:20px 56px 20px 44px">
+  <div id="qs" style="display:flex;flex-direction:column;justify-content:center;gap:56px;padding:20px 56px 20px 44px">
     ${QUIZ.map(function (Qn, i) {
-      return '<div class="qb" data-q="' + i + '"><span class="kick" style="font-size:13px">Question ' + (i + 1) + ' of ' + QUIZ.length + '</span>' +
+      return '<div class="qb" data-q="' + i + '"><span class="kick" style="font-size:14px">Question ' + (i + 1) + ' of ' + QUIZ.length + '</span>' +
         '<h3 class="qq">' + Qn.q + '</h3>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">' + Qn.opts.map(function (o, j) {
           return '<button class="opt qo' + (a[i] === j ? ' on' : '') + '" data-i="' + j + '">' + o[0] + '</button>';
@@ -490,7 +507,7 @@
     var rec = me.rec;
     rec.quiz = rec.quiz || [];
     function paint() {
-      var left = QUIZ.filter(function (_, i) { return rec.quiz[i] !== 0 && rec.quiz[i] !== 1; }).length;
+      var left = QUIZ.filter(function (_, i) { return typeof rec.quiz[i] !== 'number'; }).length;
       $('qgo').disabled = left > 0;
       $('qleft').textContent = left ? (left === QUIZ.length ? 'Answer all ' + QUIZ.length + ' questions to continue' : left + (left === 1 ? ' question' : ' questions') + ' to go') : '';
     }
